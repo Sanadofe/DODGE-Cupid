@@ -4,13 +4,14 @@ function love.load()
   playerImage = love.graphics.newImage("Sprites/DODGE fighter jet.png")
   bombImage = love.graphics.newImage("Sprites/DODGE bomb.png")
   asteroidImage = love.graphics.newImage("Sprites/DODGE asteroid.png")
+  earthImage = love.graphics.newImage("Sprites/DODGE earth full.png")
 
 
   player = {
     x = 30,
     y = 300,
-    width = 30,
-    height = 50,
+    width = 45,
+    height = 35,
     speed = 300
   }
 
@@ -19,23 +20,34 @@ function love.load()
    {
       x = 800,
       y = 500,
-      width = 60,
-      height = 30,
+      width = 64,
+      height = 64,
       speed = 250
     },
 
     {
       x = 1100,
       y = 300,
-      width = 60,
-      height = 30,
+      width = 64,
+      height = 64,
       speed = 250
     }
   }
 
+ bomb = {
+    x = 1200,
+    y = 200, 
+    width = 48, 
+    height = 48, 
+    speed = 280
+  }
+  
   gameOver = false
-
   score = 0
+  earthRotation = 0
+  earthSpeed = 0.3
+  bullets = {}
+
 end
 
 function love.update(dt)
@@ -61,24 +73,87 @@ function love.update(dt)
     player.y = 550
   end
 
+   local playerHitbox = {
+    x = player.x + 10,
+    y = player.y + 14,
+    width = 45,
+    height = 35
+  }
+
   for i, obstacle in ipairs(obstacles) do
-if  player.x + player.width > obstacle.x
-    and player.x < obstacle.x + obstacle.width
-    and player.y + player.height > obstacle.y
-    and player.y < obstacle.y + obstacle.height
-      then gameOver = true
+    if playerHitbox.x + playerHitbox.width > obstacle.x
+      and playerHitbox.x < obstacle.x + obstacle.width
+      and playerHitbox.y + playerHitbox.height > obstacle.y
+      and playerHitbox.y < obstacle.y + obstacle.height
+    then
+      gameOver = true
     end
   end
+
+  if playerHitbox.x + playerHitbox.width > bomb.x 
+    and playerHitbox. x < bomb.x + bomb.width
+    and playerHitbox.y + playerHitbox.height > bomb.y
+    and playerHitbox.y < bomb.y + bomb.height
+  then 
+    gameOver = true
+  end 
 
   for i, obstacle in ipairs(obstacles) do
     obstacle.x = obstacle.x - obstacle.speed * dt
     if obstacle.x + obstacle.width < 0 then
       obstacle.x = 800
       obstacle.y = math.random(0, 540)
-      score = score + 1
-      obstacle.speed = obstacle.speed + 20
+    end 
+  end
+
+bomb.x = bomb.x - bomb.speed * dt 
+
+  if bomb.x + bomb.width < 0 then 
+    bomb.x = 1200 
+    bomb.y = math.random(0, 540) 
+  end 
+
+  
+  for i = #bullets, 1, -1 do
+    local bullet = bullets[i]
+    bullet.x = bullet.x + bullet.speed * dt
+
+    if bullet.x + bullet.width > bomb.x 
+      and bullet.x < bomb.x + bomb.width
+      and bullet.y + bullet.height > bomb.y 
+      and bullet.y < bomb.y + bomb.height
+    then
+      gameOver = true
+    end 
+      
+
+    for j = # obstacles, 1, -1 do
+      local obstacle = obstacles[j]
+
+      if bullet.x + bullet.width > obstacle.x
+        and bullet.x < obstacle.x + obstacle.width
+        and bullet.y + bullet.height > obstacle.y
+        and bullet.y < obstacle.y + obstacle.height
+      then
+        table.remove(bullets, i)
+
+        obstacle.x = 800 
+        obstacle.y = math.random(0,540) 
+        obstacle.speed = obstacle.speed + 20 
+        score = score + 1
+        break
+      end 
+    end 
+
+    if bullets[i] and bullets[i].x > 800 then
+      table.remove(bullets, i)
     end
   end
+
+
+
+
+  earthRotation = earthRotation + earthSpeed * dt
 
 end
 
@@ -89,34 +164,76 @@ function love.keypressed(key)
       player.x = 30
       player.y = 300
       gameOver = false
+      bullets = {}
+      bomb.x = 1200 
+      bomb.y = math.random(0, 540) 
 
         for i, obstacle in ipairs(obstacles) do
           obstacle.speed = 250
           obstacle.x = 800 + (i - 1) * 300
           obstacle.y = math.random(0,540)
-        end
+      end
+    end
+  else
+    if key == "space" then
+      table.insert(bullets, {
+          x = player.x + 60,
+          y = player.y + 30,
+          width = 12,
+          height = 5,
+          speed = 600
+        })
     end
   end
 end
 
 function love.draw()
   -- Runs every frame after update. Draw everything here.
-  love.graphics.clear(135/255, 206/255, 235/255)
+  love.graphics.clear(0.106, 0.043, 0.141)
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(playerImage, player.x, player.y,0, 1.5, 1.5)
+  love.graphics.draw(earthImage, 200, 600, -earthRotation, 1.5, 1.5, 341.5, 192)
+  love.graphics.draw(playerImage, player.x, player.y)
   love.graphics.print("Score:" .. math.floor(score), 20, 20)
-  love.graphics.draw(bombImage, 300,400)
+  love.graphics.draw(bombImage, bomb.x, bomb.y)
 
   for i, obstacle in ipairs(obstacles) do
     if i == 1 then
-     love.graphics.draw(asteroidImage, obstacle.x, obstacle.y, math.rad(90))
+     love.graphics.draw(
+        asteroidImage,
+        obstacle.x + 32,
+        obstacle.y + 32,
+        math.rad(90),
+        1, 1,
+        32, 32
+      )
+
     else
-      love.graphics.draw(asteroidImage, obstacle.x, obstacle.y, math.rad(90))
+      love.graphics.draw(
+        asteroidImage,
+        obstacle.x + 32,
+        obstacle.y + 32,
+        math.rad(90),
+        1, 1,
+        32, 32
+      )
    end
   end
+
 
   if gameOver == true then
     love.graphics.print("GameOver", 350, 280)
     love.graphics.print("Press R To Reset", 330, 300)
    end
+
+  for i, bullet in ipairs(bullets) do
+    love.graphics.setColor(1, 1, 0)
+    love.graphics.rectangle(
+      "fill",
+      bullet.x,
+      bullet.y,
+      bullet.width,
+      bullet.height
+    )
+  end
+  love.graphics.setColor (1, 1, 1)
 end
