@@ -1,10 +1,19 @@
+require("menu")
+
 function love.load()
   love.window.setMode(800,600)
-  love.window.setTitle("DODGE")
+  love.window.setTitle("DEFENCE")
   playerImage = love.graphics.newImage("Sprites/DODGE fighter jet.png")
   bombImage = love.graphics.newImage("Sprites/DODGE bomb.png")
   asteroidImage = love.graphics.newImage("Sprites/DODGE asteroid.png")
   earthImage = love.graphics.newImage("Sprites/DODGE earth full.png")
+
+  titleFont = love.graphics.newFont("FONTS/DODGE font.ttf", 30 )
+  uiFont = love.graphics.newFont("FONTS/DODGE font.ttf", 15)
+  smallFont = love.graphics.newFont("FONTS/DODGE font.ttf", 10) 
+
+  gameState = "menu"
+
 
 
   player = {
@@ -52,6 +61,10 @@ end
 
 function love.update(dt)
   -- Runs every frame. dt is the time since the last frame, in seconds.
+
+  if gameState ~= "playing" then 
+    return 
+  end 
 
   if gameOver then
     return
@@ -158,6 +171,14 @@ bomb.x = bomb.x - bomb.speed * dt
 end
 
 function love.keypressed(key)
+
+if gameState == "menu" then 
+    if key == "space" then 
+      gameState = "playing"
+    end 
+    return
+  end 
+  
   if gameOver == true then
     if key == "r" then
       score = 0
@@ -189,12 +210,25 @@ end
 
 function love.draw()
   -- Runs every frame after update. Draw everything here.
+if gameState == "menu" then
+    drawMenu()
+    return
+  end 
+  
   love.graphics.clear(0.106, 0.043, 0.141)
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(earthImage, 200, 600, -earthRotation, 1.5, 1.5, 341.5, 192)
-  love.graphics.draw(playerImage, player.x, player.y)
+  love.graphics.draw(playerImage, player.x, player.y, 0, 0.5, 0.5)
   love.graphics.print("Score:" .. math.floor(score), 20, 20)
   love.graphics.draw(bombImage, bomb.x, bomb.y)
+
+
+  love.graphics.setFont(titleFont)
+  love.graphics.print("DEFENCE", 370, 20)
+
+  
+ 
+
 
   for i, obstacle in ipairs(obstacles) do
     if i == 1 then
@@ -226,7 +260,7 @@ function love.draw()
    end
 
   for i, bullet in ipairs(bullets) do
-    love.graphics.setColor(1, 1, 0)
+    love.graphics.setColor(1, 0, 0)
     love.graphics.rectangle(
       "fill",
       bullet.x,
