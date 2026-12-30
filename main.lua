@@ -3,14 +3,16 @@ require("menu")
 function love.load()
   love.window.setMode(800,600)
   love.window.setTitle("DEFENCE")
-  playerImage = love.graphics.newImage("Sprites/DODGE fighter jet.png")
-  bombImage = love.graphics.newImage("Sprites/DODGE bomb.png")
-  asteroidImage = love.graphics.newImage("Sprites/DODGE asteroid.png")
-  earthImage = love.graphics.newImage("Sprites/DODGE earth full.png")
+  playerImage = love.graphics.newImage("Sprites/DEFENCE fighter jet.png")
+  bombImage = love.graphics.newImage("Sprites/DEFENCE bomb.png")
+  asteroidImage = love.graphics.newImage("Sprites/DEFENCE asteroid.png")
+  earthImage = love.graphics.newImage("Sprites/DEFENCE earth full.png")
+  titleImage = love.graphics.newImage("Sprites/DEFENCE title 350,100 canvas scale.png")
+  heartImage = love.graphics.newImage("Sprites/DEFENCE heart (1).png")
 
-  titleFont = love.graphics.newFont("FONTS/DODGE font.ttf", 30 )
-  uiFont = love.graphics.newFont("FONTS/DODGE font.ttf", 15)
-  smallFont = love.graphics.newFont("FONTS/DODGE font.ttf", 10)
+  titleFont = love.graphics.newFont("FONTS/DEFENCE font.ttf", 40 )
+  uiFont = love.graphics.newFont("FONTS/DEFENCE font.ttf", 20)
+  smallFont = love.graphics.newFont("FONTS/DEFENCE font.ttf", 25)
 
   sounds = {}
   sounds.shoot = love.audio.newSource("SOUNDS/laserShoot.wav", "static")
@@ -22,6 +24,10 @@ function love.load()
 
   gameState = "menu"
   highscore = 0
+
+  menuTimer = 0
+  showPlayText = true 
+  
 
   if love.filesystem.getInfo("highscore.txt") then
     highscore = tonumber(love.filesystem.read("highscore.txt")) or 0
@@ -74,7 +80,19 @@ end
 
 function love.update(dt)
   -- Runs every frame. dt is the time since the last frame, in seconds.
+  if gameState == "menu" then 
+    menuTimer = menuTimer + dt 
 
+    if menuTimer >= 1 then 
+      showPlayText = not showPlayText 
+      menuTimer = 0 
+    end 
+
+    earthRotation = earthRotation + earthSpeed * dt
+
+    return 
+  end 
+    
   if gameState ~= "playing" then
     return
   end
@@ -206,11 +224,8 @@ bomb.x = bomb.x - bomb.speed * dt
     sounds.gameOver: play()
   end
 
-
-
   earthRotation = earthRotation + earthSpeed * dt
-
-end
+end 
 
 function love.keypressed(key)
 
@@ -264,15 +279,19 @@ if gameState == "menu" then
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(earthImage, 200, 600, -earthRotation, 1.5, 1.5, 341.5, 192)
   love.graphics.draw(playerImage, player.x, player.y, 0, 0.5, 0.5)
-  love.graphics.rectangle("line", player.x, player.y, player.width, player.height)
-  love.graphics.print("Score:" .. math.floor(score), 20, 20)
-  love.graphics.print("High Score: " .. highscore, 20, 45)
-  love.graphics.print("Lives:" .. lives, 700, 20)
+
+  love.graphics.setFont(smallFont)
+  love.graphics.print("Score:" .. math.floor(score), 640, 35)
+  love.graphics.print("High Score: " .. highscore, 640, 10)
+
+  for i = 1, lives do
+    love.graphics.draw(heartImage, 670 + (i - 1) * 40, 550)
+  end
+
   love.graphics.draw(bombImage, bomb.x, bomb.y)
 
 
-  love.graphics.setFont(titleFont)
-  love.graphics.print("DEFENCE", 350, 20)
+  love.graphics.draw(titleImage, 255, 0, 0, 0.3, 0.3)
 
 
 
