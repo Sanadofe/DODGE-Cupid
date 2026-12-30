@@ -10,10 +10,22 @@ function love.load()
 
   titleFont = love.graphics.newFont("FONTS/DODGE font.ttf", 30 )
   uiFont = love.graphics.newFont("FONTS/DODGE font.ttf", 15)
-  smallFont = love.graphics.newFont("FONTS/DODGE font.ttf", 10) 
+  smallFont = love.graphics.newFont("FONTS/DODGE font.ttf", 10)
+
+  sounds = {}
+  sounds.shoot = love.audio.newSource("SOUNDS/laserShoot.wav", "static")
+  sounds.hit = love.audio.newSource("SOUNDS/hit.wav", "static")
+  sounds.explosionBomb = love.audio.newSource("SOUNDS/explosionBOMB.wav", "static")
+  sounds.explosionAsteroid = love.audio.newSource("SOUNDS/explosionASTEROID.wav", "static")
+  sounds.gameOver = love.audio.newSource("SOUNDS/GAME OVER 1.wav", "static")
+
 
   gameState = "menu"
+  highscore = 0
 
+  if love.filesystem.getInfo("highscore.txt") then
+    highscore = tonumber(love.filesystem.read("highscore.txt")) or 0
+  end
 
 
   player = {
@@ -45,16 +57,17 @@ function love.load()
 
  bomb = {
     x = 1200,
-    y = 200, 
-    width = 48, 
-    height = 48, 
+    y = 200,
+    width = 48,
+    height = 48,
     speed = 280
   }
-  
+
   gameOver = false
   score = 0
+  lives = 3
   earthRotation = 0
-  earthSpeed = 0.3
+  earthSpeed = 0.1
   bullets = {}
 
 end
@@ -62,9 +75,9 @@ end
 function love.update(dt)
   -- Runs every frame. dt is the time since the last frame, in seconds.
 
-  if gameState ~= "playing" then 
-    return 
-  end 
+  if gameState ~= "playing" then
+    return
+  end
 
   if gameOver then
     return
@@ -99,48 +112,65 @@ function love.update(dt)
       and playerHitbox.y + playerHitbox.height > obstacle.y
       and playerHitbox.y < obstacle.y + obstacle.height
     then
-      gameOver = true
+      lives = lives - 1
+      sounds.hit: stop()
+      sounds.hit: play()
+
+      obstacle.x = 800
+      obstacle.y = math.random(0, 540)
+
+      if lives <= 0 then
+        gameOver = true
+        sounds.gameOver: stop()
+        sounds.gameOver: play()
+      end
+      break
+
     end
   end
 
-  if playerHitbox.x + playerHitbox.width > bomb.x 
-    and playerHitbox. x < bomb.x + bomb.width
+  if playerHitbox.x + playerHitbox.width > bomb.x
+    and playerHitbox.x < bomb.x + bomb.width
     and playerHitbox.y + playerHitbox.height > bomb.y
     and playerHitbox.y < bomb.y + bomb.height
-  then 
+  then
     gameOver = true
-  end 
+    sounds.explosionBomb: stop()
+    sounds.explosionBomb: play()
+  end
 
   for i, obstacle in ipairs(obstacles) do
     obstacle.x = obstacle.x - obstacle.speed * dt
     if obstacle.x + obstacle.width < 0 then
       obstacle.x = 800
       obstacle.y = math.random(0, 540)
-    end 
+    end
   end
 
-bomb.x = bomb.x - bomb.speed * dt 
+bomb.x = bomb.x - bomb.speed * dt
 
-  if bomb.x + bomb.width < 0 then 
-    bomb.x = 1200 
-    bomb.y = math.random(0, 540) 
-  end 
+  if bomb.x + bomb.width < 0 then
+    bomb.x = 1200
+    bomb.y = math.random(0, 540)
+  end
 
-  
+
   for i = #bullets, 1, -1 do
     local bullet = bullets[i]
     bullet.x = bullet.x + bullet.speed * dt
 
-    if bullet.x + bullet.width > bomb.x 
+    if bullet.x + bullet.width > bomb.x
       and bullet.x < bomb.x + bomb.width
-      and bullet.y + bullet.height > bomb.y 
+      and bullet.y + bullet.height > bomb.y
       and bullet.y < bomb.y + bomb.height
     then
       gameOver = true
-    end 
-      
+      sounds.explosionBomb: stop()
+      sounds.explosionBomb: play()
+    end
 
-    for j = # obstacles, 1, -1 do
+
+    for j = #obstacles, 1, -1 do
       local obstacle = obstacles[j]
 
       if bullet.x + bullet.width > obstacle.x
@@ -149,20 +179,32 @@ bomb.x = bomb.x - bomb.speed * dt
         and bullet.y < obstacle.y + obstacle.height
       then
         table.remove(bullets, i)
+        sounds.explosionAsteroid: stop()
+        sounds.explosionAsteroid: play()
 
-        obstacle.x = 800 
-        obstacle.y = math.random(0,540) 
-        obstacle.speed = obstacle.speed + 20 
+        obstacle.x = 800
+        obstacle.y = math.random(0,540)
+        obstacle.speed = obstacle.speed + 20
         score = score + 1
+
+        if score > highscore then
+          highscore = score
+          love.filesystem.write("highscore.txt", tostring(highscore))
+      end
         break
-      end 
-    end 
+      end
+    end
+
 
     if bullets[i] and bullets[i].x > 800 then
       table.remove(bullets, i)
     end
   end
 
+  if gameOver == true then
+    sounds.gameOver: stop()
+    sounds.gameOver: play()
+  end
 
 
 
@@ -172,22 +214,23 @@ end
 
 function love.keypressed(key)
 
-if gameState == "menu" then 
-    if key == "space" then 
+if gameState == "menu" then
+    if key == "space" then
       gameState = "playing"
-    end 
+    end
     return
-  end 
-  
+  end
+
   if gameOver == true then
     if key == "r" then
       score = 0
+      lives = 3
       player.x = 30
       player.y = 300
       gameOver = false
       bullets = {}
-      bomb.x = 1200 
-      bomb.y = math.random(0, 540) 
+      bomb.x = 1200
+      bomb.y = math.random(0, 540)
 
         for i, obstacle in ipairs(obstacles) do
           obstacle.speed = 250
@@ -204,6 +247,8 @@ if gameState == "menu" then
           height = 5,
           speed = 600
         })
+      sounds.shoot:stop()
+      sounds.shoot:play()
     end
   end
 end
@@ -213,21 +258,24 @@ function love.draw()
 if gameState == "menu" then
     drawMenu()
     return
-  end 
-  
+  end
+
   love.graphics.clear(0.106, 0.043, 0.141)
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(earthImage, 200, 600, -earthRotation, 1.5, 1.5, 341.5, 192)
   love.graphics.draw(playerImage, player.x, player.y, 0, 0.5, 0.5)
+  love.graphics.rectangle("line", player.x, player.y, player.width, player.height)
   love.graphics.print("Score:" .. math.floor(score), 20, 20)
+  love.graphics.print("High Score: " .. highscore, 20, 45)
+  love.graphics.print("Lives:" .. lives, 700, 20)
   love.graphics.draw(bombImage, bomb.x, bomb.y)
 
 
   love.graphics.setFont(titleFont)
-  love.graphics.print("DEFENCE", 370, 20)
+  love.graphics.print("DEFENCE", 350, 20)
 
-  
- 
+
+
 
 
   for i, obstacle in ipairs(obstacles) do
@@ -256,7 +304,7 @@ if gameState == "menu" then
 
   if gameOver == true then
     love.graphics.print("GameOver", 350, 280)
-    love.graphics.print("Press R To Reset", 330, 300)
+    love.graphics.print("R to Reset", 343, 300)
    end
 
   for i, bullet in ipairs(bullets) do
