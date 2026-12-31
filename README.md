@@ -1,6 +1,6 @@
-# Dodge
+# Defence
 
-[![Dodge](https://cupid.hackclub.com/api/games/af1xnebzmc/thumbnail.png?v=30fcdf7745fd)](https://cupid.hackclub.com/play/af1xnebzmc)
+[![Defence](https://cupid.hackclub.com/api/games/af1xnebzmc/thumbnail.png?v=4155812e4e92)](https://cupid.hackclub.com/play/af1xnebzmc)
 
 **[Play it on Cupid](https://cupid.hackclub.com/play/af1xnebzmc)**
 

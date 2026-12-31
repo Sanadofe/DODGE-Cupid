@@ -21,13 +21,21 @@ function love.load()
   sounds.explosionAsteroid = love.audio.newSource("SOUNDS/explosionASTEROID.wav", "static")
   sounds.gameOver = love.audio.newSource("SOUNDS/GAME OVER 1.wav", "static")
 
+  gameState = "menu"
+  sounds.theme = love.audio.newSource("SOUNDS/DEFENCE theme 1.wav", "stream")
+  sounds.theme: setLooping(true)
+  sounds.theme: setVolume(0.3)
+  sounds.theme: play()
+
+
+
 
   gameState = "menu"
   highscore = 0
 
   menuTimer = 0
-  showPlayText = true 
-  
+  showPlayText = true
+
 
   if love.filesystem.getInfo("highscore.txt") then
     highscore = tonumber(love.filesystem.read("highscore.txt")) or 0
@@ -78,21 +86,41 @@ function love.load()
 
 end
 
+function resetGame() 
+  score = 0 
+  lives = 3 
+  gameOver = false 
+  bullets= {} 
+
+  player.x = 30 
+  player.y = 300 
+  bomb.x = 1200 
+  bomb.y = math.random(0, 540) 
+
+  for i, obstacle in ipairs(obstacles) do 
+    obstacle.speed = 250 
+    obstacle.x = 800 + (i -1) * 300 
+    obstacle.y = math.random(0, 540) 
+  end 
+
+  earthRotation = 0
+end 
+
 function love.update(dt)
   -- Runs every frame. dt is the time since the last frame, in seconds.
-  if gameState == "menu" then 
-    menuTimer = menuTimer + dt 
+  if gameState == "menu" then
+    menuTimer = menuTimer + dt
 
-    if menuTimer >= 1 then 
-      showPlayText = not showPlayText 
-      menuTimer = 0 
-    end 
+    if menuTimer >= 1 then
+      showPlayText = not showPlayText
+      menuTimer = 0
+    end
 
     earthRotation = earthRotation + earthSpeed * dt
 
-    return 
-  end 
-    
+    return
+  end
+
   if gameState ~= "playing" then
     return
   end
@@ -225,13 +253,22 @@ bomb.x = bomb.x - bomb.speed * dt
   end
 
   earthRotation = earthRotation + earthSpeed * dt
-end 
+end
 
 function love.keypressed(key)
 
+  if key == "escape" then 
+    resetGame() 
+    gameState = "menu" 
+    sounds.theme: stop() 
+    sounds.theme: play() 
+    return 
+  end 
+  
 if gameState == "menu" then
     if key == "space" then
       gameState = "playing"
+      sounds.theme: stop()
     end
     return
   end
