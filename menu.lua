@@ -1,9 +1,17 @@
 function drawMenu()
-  love.graphics.clear(0.106, 0.043, 0.141)
+  love.graphics.draw(
+    backgroundImage,
+    backgroundFrames[backgroundFrame],
+    0, 0,
+    0, 
+    2, 2
+  )
+    
+   
 
   love.graphics.draw(
     earthImage, 
-    200, 600,
+    200, 610,
     -earthRotation, 
     1.5, 1.5, 
     341.5, 192

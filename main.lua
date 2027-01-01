@@ -9,6 +9,25 @@ function love.load()
   earthImage = love.graphics.newImage("Sprites/DEFENCE earth full.png")
   titleImage = love.graphics.newImage("Sprites/DEFENCE title 350,100 canvas scale.png")
   heartImage = love.graphics.newImage("Sprites/DEFENCE heart (1).png")
+  backgroundImage = love.graphics.newImage("Sprites/DEFENCE sprite sheet background black-frames.png")
+
+  backgroundFrames = {}
+
+  for i = 0, 2 do
+    backgroundFrames[i + 1] = love.graphics.newQuad(
+      i * 400, 0,
+      400, 300,
+      backgroundImage:getDimensions()
+    )
+  end
+
+  backgroundFrame = 1
+  backgroundTimer = 0
+  backgroundSpeed = 1.5
+
+
+
+
 
   titleFont = love.graphics.newFont("FONTS/DEFENCE font.ttf", 40 )
   uiFont = love.graphics.newFont("FONTS/DEFENCE font.ttf", 20)
@@ -35,11 +54,6 @@ function love.load()
 
   menuTimer = 0
   showPlayText = true
-
-
-  if love.filesystem.getInfo("highscore.txt") then
-    highscore = tonumber(love.filesystem.read("highscore.txt")) or 0
-  end
 
 
   player = {
@@ -86,28 +100,42 @@ function love.load()
 
 end
 
-function resetGame() 
-  score = 0 
-  lives = 3 
-  gameOver = false 
-  bullets= {} 
+function resetGame()
+  score = 0
+  lives = 3
+  gameOver = false
+  bullets= {}
 
-  player.x = 30 
-  player.y = 300 
-  bomb.x = 1200 
-  bomb.y = math.random(0, 540) 
+  player.x = 30
+  player.y = 300
+  bomb.x = 1200
+  bomb.y = math.random(0, 540)
 
-  for i, obstacle in ipairs(obstacles) do 
-    obstacle.speed = 250 
-    obstacle.x = 800 + (i -1) * 300 
-    obstacle.y = math.random(0, 540) 
-  end 
+  for i, obstacle in ipairs(obstacles) do
+    obstacle.speed = 250
+    obstacle.x = 800 + (i -1) * 300
+    obstacle.y = math.random(0, 540)
+  end
 
-  earthRotation = 0
-end 
+end
 
 function love.update(dt)
   -- Runs every frame. dt is the time since the last frame, in seconds.
+ backgroundTimer = backgroundTimer + dt
+
+  if backgroundTimer >= backgroundSpeed then
+    backgroundFrame = backgroundFrame + 1
+
+    if backgroundFrame > 3 then
+      backgroundFrame = 1
+    end
+
+    backgroundTimer = 0
+  end
+
+
+
+
   if gameState == "menu" then
     menuTimer = menuTimer + dt
 
@@ -224,7 +252,6 @@ bomb.x = bomb.x - bomb.speed * dt
         and bullet.y + bullet.height > obstacle.y
         and bullet.y < obstacle.y + obstacle.height
       then
-        table.remove(bullets, i)
         sounds.explosionAsteroid: stop()
         sounds.explosionAsteroid: play()
 
@@ -235,7 +262,6 @@ bomb.x = bomb.x - bomb.speed * dt
 
         if score > highscore then
           highscore = score
-          love.filesystem.write("highscore.txt", tostring(highscore))
       end
         break
       end
@@ -257,14 +283,14 @@ end
 
 function love.keypressed(key)
 
-  if key == "escape" then 
-    resetGame() 
-    gameState = "menu" 
-    sounds.theme: stop() 
-    sounds.theme: play() 
-    return 
-  end 
-  
+  if key == "escape" then
+    resetGame()
+    gameState = "menu"
+    sounds.theme: stop()
+    sounds.theme: play()
+    return
+  end
+
 if gameState == "menu" then
     if key == "space" then
       gameState = "playing"
@@ -312,9 +338,18 @@ if gameState == "menu" then
     return
   end
 
-  love.graphics.clear(0.106, 0.043, 0.141)
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(earthImage, 200, 600, -earthRotation, 1.5, 1.5, 341.5, 192)
+  love.graphics.draw(
+    backgroundImage,
+    backgroundFrames[backgroundFrame],
+    0, 0,
+    0,
+    2, 2
+  )
+
+
+
+  love.graphics.draw(earthImage, 200, 610, -earthRotation, 1.5, 1.5, 341.5, 192)
   love.graphics.draw(playerImage, player.x, player.y, 0, 0.5, 0.5)
 
   love.graphics.setFont(smallFont)
@@ -325,10 +360,10 @@ if gameState == "menu" then
     love.graphics.draw(heartImage, 670 + (i - 1) * 40, 550)
   end
 
-  love.graphics.draw(bombImage, bomb.x, bomb.y)
-
 
   love.graphics.draw(titleImage, 255, 0, 0, 0.3, 0.3)
+
+  love.graphics.draw(bombImage, bomb.x, bomb.y)
 
 
 
@@ -359,8 +394,9 @@ if gameState == "menu" then
 
 
   if gameOver == true then
-    love.graphics.print("GameOver", 350, 280)
-    love.graphics.print("R to Reset", 343, 300)
+    love.graphics.setFont(smallFont)
+    love.graphics.printf("Game Over", 0, 280, 800, "center")
+    love.graphics.printf("R to Reset Game ", 0,  317, 800, "center")
    end
 
   for i, bullet in ipairs(bullets) do
